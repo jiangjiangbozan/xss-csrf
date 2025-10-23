@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>评论 Demo</title>
+</head>
+<body>
+<h2>评论</h2>
+<div id="login">
+  <input id="user" placeholder="用户名">
+  <input id="pwd" placeholder="密码" type="password">
+  <button id="btnLogin">Login</button>
+  <button id="btnLogout">Logout</button>
+</div>
+
+<div>
+  <textarea id="content" rows="4" cols="60" placeholder="写评论..."></textarea>
+  <br/>
+  <button id="post">发布评论</button>
+</div>
+
+<div id="comments"></div>
+
+<script>
+  const api = (path) => `http://127.0.0.1:8080/api${path}`;
+
+  async function login() {
+    const u = document.getElementById('user').value;
+    const p = document.getElementById('pwd').value;
+    const body = new URLSearchParams();
+    body.set('username', u);
+    body.set('password', p);
+    const r = await fetch(api('/login'), { method: 'POST', body, credentials: 'include' });
+    alert(await r.text());
+    loadComments();
+  }
+  async function logout() {
+    await fetch(api('/logout'), { method: 'POST', credentials: 'include' });
+    alert('logged out');
+    loadComments();
+  }
+  async function post() {
+    const c = document.getElementById('content').value;
+    const u = document.getElementById('user').value;
+    const body = new URLSearchParams();
+    body.set('username', u);
+    body.set('content', c);
+    const r = await fetch(api('/comments'), { method: 'POST', body, credentials: 'include' });
+    const text = await r.text();
+    alert(text);
+    loadComments();
+  }
+  async function loadComments() {
+    const r = await fetch(api('/comments'), { method: 'GET', credentials: 'include' });
+    const arr = await r.json();
+    const container = document.getElementById('comments');
+    container.innerHTML = '';
+    arr.forEach(c => {
+      // 脆弱：直接插入未转义的 HTML
+      const div = document.createElement('div');
+      div.innerHTML = `<strong>${c.username}</strong> — <span>${new Date(c.ts).toLocaleString()}</span><div>${c.content}</div><hr/>`;
+      container.appendChild(div);
+    });
+  }
+  document.getElementById('btnLogin').onclick = login;
+  document.getElementById('btnLogout').onclick = logout;
+  document.getElementById('post').onclick = post;
+  loadComments();
+</script>
+</body>
+</html>
